@@ -551,12 +551,14 @@ def ifc_angle_to_decimal(value):
     if value is None or len(value) < 3:
         return None
 
-    degrees = float(value[0])
-    minutes = float(value[1])
-    seconds = float(value[2])
-    millionths = float(value[3]) if len(value) > 3 else 0
-    sign = -1 if degrees < 0 else 1
-    return sign * (abs(degrees) + minutes / 60 + (seconds + millionths / 1000000) / 3600)
+    # IfcCompoundPlaneAngleMeasure: all components share one sign (IFC4.3 rule
+    # ConsistentSign, IFC2X3 WR4), e.g. (-8,-51,-41,-32860). Take the sign from
+    # any negative component, so the non-compliant (-8,51,41) form still works.
+    parts = [float(v) for v in value[:4]]
+    sign = -1 if any(p < 0 for p in parts) else 1
+    degrees, minutes, seconds = (abs(p) for p in parts[:3])
+    millionths = abs(parts[3]) if len(parts) > 3 else 0
+    return sign * (degrees + minutes / 60 + (seconds + millionths / 1000000) / 3600)
 
 
 def has_useful_ref_coordinates(latitude, longitude):
